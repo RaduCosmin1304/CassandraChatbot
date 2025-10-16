@@ -1,0 +1,46 @@
+--- copy paste this in cmd---
+REM --- create & activate virtual environment (.venv) ---
+python -m venv .venv
+.venv\Scripts\activate.bat
+
+REM --- upgrade pip tooling ---
+python -m pip install --upgrade pip setuptools wheel
+
+REM --- install required Python packages ---
+pip install ollama edge-tts openai-whisper SpeechRecognition sounddevice soundfile pyttsx3 numpy
+
+REM --- install PyTorch (CPU-only example) ---
+pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision torchaudio
+
+REM --- download & extract FFmpeg (static build) to %USERPROFILE%\ffmpeg ---
+powershell -Command "Invoke-WebRequest -Uri 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip' -OutFile ('$env:TEMP\\ffmpeg.zip')"
+powershell -Command "Expand-Archive -Path ('$env:TEMP\\ffmpeg.zip') -DestinationPath ('$env:USERPROFILE\\ffmpeg') -Force"
+
+REM --- find the first extracted folder under %USERPROFILE%\ffmpeg and add its \bin to the User PATH ---
+powershell -Command "$d = Get-ChildItem -Path $env:USERPROFILE\\ffmpeg -Directory | Select-Object -First 1; if ($d) { $bin = Join-Path $d.FullName 'bin'; [Environment]::SetEnvironmentVariable('PATH', $bin + ';' + $env:PATH, 'User'); Write-Host 'Added' $bin 'to User PATH' } else { Write-Host 'Could not locate ffmpeg bin - check extraction at' $env:USERPROFILE\\ffmpeg }"
+
+echo.
+echo IMPORTANT: Close & re-open your terminal (or restart VS Code) to pick up the FFmpeg PATH change.
+echo.
+
+REM --- create a small Python check script to verify imports (safer than a huge one-line) ---
+(
+echo import importlib,sys
+echo pkgs=['ollama','edge_tts','whisper','speech_recognition','sounddevice','soundfile','pyttsx3','torch','numpy']
+echo failed=[]
+echo for p in pkgs:
+echo     try: importlib.import_module(p)
+echo     except Exception as e: failed.append((p,str(e)))
+echo if not failed:
+echo     print('IMPORT CHECK: OK')
+echo else:
+echo     print('IMPORT CHECK FAILED:')
+echo     for p,e in failed: print(f'{p}: {e}')
+) > check_imports.py
+
+python check_imports.py
+
+echo.
+echo SETUP COMPLETE (Python packages installed). Reminder below about Ollama runtime.
+echo.
+
